@@ -3,7 +3,7 @@ import { debounce } from '@antfu/utils'
 import { ADDON_CLASS, api, logger, options, toast } from '#common'
 
 import { UNITS } from './units/index.ts'
-import { getTag } from './utils.tsx'
+import { getTag, getSeriesName } from './utils.tsx'
 
 /**
  * Clears any old DOM elements added by the extension.
@@ -58,6 +58,10 @@ options.addListener(() => {
 
 api.getTag.addListener(async (linkUrl) => {
   return getTag(linkUrl)
+})
+
+api.getSeriesName.addListener(async (linkUrl) => {
+  return getSeriesName(linkUrl)
 })
 
 api.toast.addListener(async (...args) => {

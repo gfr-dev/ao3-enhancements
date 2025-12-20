@@ -14,6 +14,7 @@ interface Blurb {
   fandoms: string[]
   authors: { userId: string, pseud?: string }[]
   tags: Tag[]
+  series: string[]
 }
 
 type HideReasons = Record<string, string[]>
@@ -32,6 +33,7 @@ export class HideWorks extends Unit {
       || this.options.hideLanguages.enabled
       || this.options.hideAuthors.enabled
       || this.options.hideTags.enabled
+      || this.options.hideSeries.enabled
     )
   }
 
@@ -63,7 +65,7 @@ export class HideWorks extends Unit {
   }
 
   processBlurb(blurb: Blurb) {
-    const { options: { hideLanguages, hideAuthors, hideCrossovers, hideTags } } = this
+    const { options: { hideLanguages, hideAuthors, hideCrossovers, hideTags, hideSeries } } = this
     const hideReasons: HideReasons = {}
 
     if (
@@ -103,8 +105,14 @@ export class HideWorks extends Unit {
         }).filter(e => e !== undefined)
       : []
 
+    const seriesMatches = hideSeries?.enabled
+      ? blurb.series.map((series) => {
+          return hideSeries.filters.find(filter => filter.seriesId === series)
+        }).filter(e => e !== undefined)
+      : []
+
     // if any inverted filter matches, return early
-    if ([...tagMatches, ...authorFilters, ...pseudMatches].some(f => f?.invert)) {
+    if ([...tagMatches, ...authorFilters, ...pseudMatches, ...seriesMatches].some(f => f?.invert)) {
       return hideReasons
     }
 
@@ -116,6 +124,9 @@ export class HideWorks extends Unit {
 
     for (const authorFilter of pseudMatches)
       addHideReason(hideReasons, 'Author', `${authorFilter!.userId} (${authorFilter!.pseud})`)
+
+    for (const seriesFilter of seriesMatches)
+      addHideReason(hideReasons, 'Series', seriesFilter!.name)
 
     return hideReasons
   }
@@ -218,7 +229,11 @@ function getBlurb(blurbElement: Element): Blurb {
     }),
   ]
 
-  return { language, fandoms, authors, tags }
+  const series: string[] = Array.from(blurbElement.querySelectorAll('.series > li')).map(
+    li => li.querySelector('a')!.href.split('/')[4]!,
+  )
+
+  return { language, fandoms, authors, tags, series }
 }
 
 function tagFilterMatchesTag(filter: TagFilter, tag: Tag): boolean {

@@ -30,6 +30,16 @@ export function getTagFromElement(tagElement: Element): Tag {
   }
 }
 
+export function getSeriesName(linkUrl: string): string | undefined {
+  const url = new URL(linkUrl)
+  const a = document.querySelector(`a[href="${url.pathname}"]`)
+
+  if (!a)
+    return
+
+  return a.textContent
+}
+
 export function isDarkTheme(): boolean {
   const bgColor = window.getComputedStyle(document.body).backgroundColor
   if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)' && bgColor !== 'transparent') {

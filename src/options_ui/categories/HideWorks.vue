@@ -24,5 +24,7 @@
     <OptionDivider />
     <OptionRowHideTags />
     <OptionDivider />
+    <OptionRowHideSeries />
+    <OptionDivider />
   </OptionCategory>
 </template>

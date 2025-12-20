@@ -75,6 +75,7 @@ function createAPI<const API extends { [k: string]: (...args: any) => Promise<an
 
 export const api = /* @__PURE__ */ createAPI<{
   getTag: (linkUrl: string) => Promise<Tag>
+  getSeriesName: (linkUrl: string) => Promise<string>
   toast: (...args: Parameters<typeof toast>) => Promise<void>
   openOptionsPage: () => Promise<void>
   runMigrations: () => Promise<void>

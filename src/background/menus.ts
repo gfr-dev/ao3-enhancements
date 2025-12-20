@@ -1,4 +1,4 @@
-import type { AuthorFilter, Tag, TagFilter } from '#common'
+import type { AuthorFilter, SeriesFilter, Tag, TagFilter } from '#common'
 
 import { api, createLogger, options } from '#common'
 
@@ -14,6 +14,7 @@ const COMMON_MENU_PROPS = {
 const TAG_URL_PATTERNS = ['*://*.archiveofourown.org/tags/*']
 const AUTHOR_URL_PATTERNS = ['*://*.archiveofourown.org/users/*', '*://*.archiveofourown.org/users/*/pseuds/*']
 const AUTHOR_PSEUD_URL_PATTERNS = ['*://*.archiveofourown.org/users/*/pseuds/*']
+const SERIES_URL_PATTERNS = ['*://*.archiveofourown.org/series/*']
 
 const logger = createLogger('BG/menus')
 
@@ -55,11 +56,22 @@ if (browser.contextMenus) {
         AUTHOR_PSEUD_URL_PATTERNS,
       ),
     },
+    series: {
+      hide: createLinkMenuItem(
+        `${process.env.BROWSER === 'firefox' ? 'Hide' : 'Hide/unhide'} series.`,
+        SERIES_URL_PATTERNS,
+      ),
+      show: createLinkMenuItem(
+        `${process.env.BROWSER === 'firefox' ? 'Show' : 'Show/unshow'} series (inverts hide).`,
+        SERIES_URL_PATTERNS,
+      ),
+    },
   }
 
   const exactTagFilterPredicate = (tag: Tag) => (f: TagFilter) => f.name === tag.name && f.matcher === 'exact' && (f.type === undefined || f.type === tag.type)
   const authorFilterPredicate = (author: AuthorFilter) => (f: AuthorFilter) => f.userId === author.userId && f.pseud === undefined
   const authorPseudFilterPredicate = (author: AuthorFilter) => (f: AuthorFilter) => f.userId === author.userId && f.pseud === author.pseud
+  const seriesFilterPredicate = (series: SeriesFilter) => (f: SeriesFilter) => f.seriesId === series.seriesId
 
   function sendHideToast(tab: browser.tabs.Tab, action: 'hide' | 'show', what: string, alreadyExisted: boolean, wasInverted?: boolean) {
     const actionVerb = action === 'hide'
@@ -157,6 +169,19 @@ if (browser.contextMenus) {
       }),
       (author: AuthorFilter) => `pseud "${author.pseud}" of author "${author.userId}"`,
     )
+
+    await onMenuClickForHideWorks(
+      menus.series.hide,
+      menus.series.show,
+      async () => (await options.get('hideSeries')).filters,
+      async () => ({ name: await api.getSeriesName.sendToTab(tab.id!, info.linkUrl!), seriesId: parts[1]! }),
+      seriesFilterPredicate,
+      (series: SeriesFilter) => ({ name: series.name, seriesId: series.seriesId }),
+      async (filters: SeriesFilter[]) => await options.set({
+        hideSeries: { enabled: true, filters },
+      }),
+      (series: SeriesFilter) => `work "${series.name}"`,
+    )
   }
 
   if (process.env.BROWSER === 'firefox') {
@@ -217,6 +242,14 @@ if (browser.contextMenus) {
         async () => (await options.get('hideAuthors')).filters,
         async () => ({ userId: parts[1], pseud: parts[3] } as AuthorFilter),
         authorPseudFilterPredicate,
+      )
+
+      await onMenuShownForHideWorks(
+        menus.series.hide,
+        menus.series.show,
+        async () => (await options.get('hideSeries')).filters,
+        async () => ({ seriesId: parts[1] } as SeriesFilter),
+        seriesFilterPredicate,
       )
 
       // Abort if the menu got closed
