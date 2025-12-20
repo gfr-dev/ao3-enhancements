@@ -143,3 +143,9 @@ export interface AuthorFilter {
   /** If true, the filter will be inverted - excluding rather than including from the hide list - therefore force-showing. */
   invert?: boolean
 }
+
+export interface WorkFilter {
+  name: string
+  workId: string
+  invert?: boolean
+}

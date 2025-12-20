@@ -1,4 +1,4 @@
-import type { AuthorFilter, Tag, TagFilter } from '#common'
+import type { AuthorFilter, Tag, TagFilter, WorkFilter } from '#common'
 
 import { api, createLogger, options } from '#common'
 
@@ -14,6 +14,7 @@ const COMMON_MENU_PROPS = {
 const TAG_URL_PATTERNS = ['*://*.archiveofourown.org/tags/*']
 const AUTHOR_URL_PATTERNS = ['*://*.archiveofourown.org/users/*', '*://*.archiveofourown.org/users/*/pseuds/*']
 const AUTHOR_PSEUD_URL_PATTERNS = ['*://*.archiveofourown.org/users/*/pseuds/*']
+const WORK_URL_PATTERNS = ['*://*.archiveofourown.org/works/*']
 
 const logger = createLogger('BG/menus')
 
@@ -55,11 +56,22 @@ if (browser.contextMenus) {
         AUTHOR_PSEUD_URL_PATTERNS,
       ),
     },
+    work: {
+      hide: createLinkMenuItem(
+        `${process.env.BROWSER === 'firefox' ? 'Hide' : 'Hide/unhide'} work.`,
+        WORK_URL_PATTERNS,
+      ),
+      show: createLinkMenuItem(
+        `${process.env.BROWSER === 'firefox' ? 'Show' : 'Show/unshow'} work (inverts hide).`,
+        WORK_URL_PATTERNS,
+      ),
+    },
   }
 
   const exactTagFilterPredicate = (tag: Tag) => (f: TagFilter) => f.name === tag.name && f.matcher === 'exact' && (f.type === undefined || f.type === tag.type)
   const authorFilterPredicate = (author: AuthorFilter) => (f: AuthorFilter) => f.userId === author.userId && f.pseud === undefined
   const authorPseudFilterPredicate = (author: AuthorFilter) => (f: AuthorFilter) => f.userId === author.userId && f.pseud === author.pseud
+  const workFilterPredicate = (work: WorkFilter) => (f: WorkFilter) => f.workId === work.workId
 
   function sendHideToast(tab: browser.tabs.Tab, action: 'hide' | 'show', what: string, alreadyExisted: boolean, wasInverted?: boolean) {
     const actionVerb = action === 'hide'
@@ -157,6 +169,19 @@ if (browser.contextMenus) {
       }),
       (author: AuthorFilter) => `pseud "${author.pseud}" of author "${author.userId}"`,
     )
+
+    await onMenuClickForHideWorks(
+      menus.work.hide,
+      menus.work.show,
+      async () => (await options.get('hideWorks')).filters,
+      async () => ({ name: await api.getWorkName.sendToTab(tab.id!, info.linkUrl!), workId: parts[1]! }),
+      workFilterPredicate,
+      (work: WorkFilter) => ({ name: work.name, workId: work.workId }),
+      async (filters: WorkFilter[]) => await options.set({
+        hideWorks: { enabled: true, filters },
+      }),
+      (work: WorkFilter) => `work "${work.name}"`,
+    )
   }
 
   if (process.env.BROWSER === 'firefox') {
@@ -217,6 +242,14 @@ if (browser.contextMenus) {
         async () => (await options.get('hideAuthors')).filters,
         async () => ({ userId: parts[1], pseud: parts[3] } as AuthorFilter),
         authorPseudFilterPredicate,
+      )
+
+      await onMenuShownForHideWorks(
+        menus.work.hide,
+        menus.work.show,
+        async () => (await options.get('hideWorks')).filters,
+        async () => ({ workId: parts[1] } as WorkFilter),
+        workFilterPredicate,
       )
 
       // Abort if the menu got closed

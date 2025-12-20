@@ -1,4 +1,4 @@
-import type { AuthorFilter, Language, TagFilter } from './data.ts'
+import type { AuthorFilter, Language, TagFilter, WorkFilter } from './data.ts'
 
 import { createStorage } from './storage.ts'
 
@@ -22,6 +22,7 @@ export interface Options {
   hideLanguages: { enabled: boolean, show: Language[] }
   hideAuthors: { enabled: boolean, filters: AuthorFilter[] }
   hideTags: { enabled: boolean, filters: TagFilter[] }
+  hideWorks: { enabled: boolean, filters: WorkFilter[] }
 
   styleWidthEnabled: boolean
   styleWidth: number
@@ -55,6 +56,7 @@ export const options = createStorage<Options>({
     hideLanguages: { enabled: false, show: [] },
     hideAuthors: { enabled: false, filters: [] },
     hideTags: { enabled: false, filters: [] },
+    hideWorks: { enabled: false, filters: [] },
 
     styleWidthEnabled: true,
     styleWidth: 40,

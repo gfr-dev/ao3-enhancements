@@ -10,6 +10,7 @@ import React from '#dom'
 const BLURB_WRAPPER_CLASS = `${ADDON_CLASS}--hide-works--wrapper`
 
 interface Blurb {
+  workId?: string | null
   language?: string | null
   fandoms: string[]
   authors: { userId: string, pseud?: string }[]
@@ -32,6 +33,7 @@ export class HideWorks extends Unit {
       || this.options.hideLanguages.enabled
       || this.options.hideAuthors.enabled
       || this.options.hideTags.enabled
+      || this.options.hideWorks.enabled
     )
   }
 
@@ -63,7 +65,7 @@ export class HideWorks extends Unit {
   }
 
   processBlurb(blurb: Blurb) {
-    const { options: { hideLanguages, hideAuthors, hideCrossovers, hideTags } } = this
+    const { options: { hideLanguages, hideAuthors, hideCrossovers, hideTags, hideWorks } } = this
     const hideReasons: HideReasons = {}
 
     if (
@@ -103,8 +105,12 @@ export class HideWorks extends Unit {
         }).filter(e => e !== undefined)
       : []
 
+    const workMatch = hideWorks?.enabled
+      ? hideWorks.filters.find(filter => filter.workId === blurb.workId)
+      : undefined
+
     // if any inverted filter matches, return early
-    if ([...tagMatches, ...authorFilters, ...pseudMatches].some(f => f?.invert)) {
+    if ([...tagMatches, ...authorFilters, ...pseudMatches, workMatch].some(f => f?.invert)) {
       return hideReasons
     }
 
@@ -116,6 +122,9 @@ export class HideWorks extends Unit {
 
     for (const authorFilter of pseudMatches)
       addHideReason(hideReasons, 'Author', `${authorFilter!.userId} (${authorFilter!.pseud})`)
+
+    if (workMatch)
+      addHideReason(hideReasons, 'Work', workMatch.name)
 
     return hideReasons
   }
@@ -182,6 +191,8 @@ export class HideWorks extends Unit {
 }
 
 function getBlurb(blurbElement: Element): Blurb {
+  const workId = blurbElement.querySelector('.heading > a')?.href.split('/')[4]
+
   const language = blurbElement.querySelector('dd.language')?.textContent
 
   const fandoms = Array.from(blurbElement.querySelectorAll('.fandoms a')).map(
@@ -218,7 +229,7 @@ function getBlurb(blurbElement: Element): Blurb {
     }),
   ]
 
-  return { language, fandoms, authors, tags }
+  return { workId, language, fandoms, authors, tags }
 }
 
 function tagFilterMatchesTag(filter: TagFilter, tag: Tag): boolean {
