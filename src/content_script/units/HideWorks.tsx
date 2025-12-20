@@ -15,6 +15,7 @@ interface Blurb {
   fandoms: string[]
   authors: { userId: string, pseud?: string }[]
   tags: Tag[]
+  series: string[]
 }
 
 type HideReasons = Record<string, string[]>
@@ -34,6 +35,7 @@ export class HideWorks extends Unit {
       || this.options.hideAuthors.enabled
       || this.options.hideTags.enabled
       || this.options.hideWorks.enabled
+      || this.options.hideSeries.enabled
     )
   }
 
@@ -65,7 +67,7 @@ export class HideWorks extends Unit {
   }
 
   processBlurb(blurb: Blurb) {
-    const { options: { hideLanguages, hideAuthors, hideCrossovers, hideTags, hideWorks } } = this
+    const { options: { hideLanguages, hideAuthors, hideCrossovers, hideTags, hideWorks, hideSeries } } = this
     const hideReasons: HideReasons = {}
 
     if (
@@ -109,8 +111,14 @@ export class HideWorks extends Unit {
       ? hideWorks.filters.find(filter => filter.workId === blurb.workId)
       : undefined
 
+    const seriesMatches = hideSeries?.enabled
+      ? blurb.series.map((series) => {
+          return hideSeries.filters.find(filter => filter.seriesId === series)
+        }).filter(e => e !== undefined)
+      : []
+
     // if any inverted filter matches, return early
-    if ([...tagMatches, ...authorFilters, ...pseudMatches, workMatch].some(f => f?.invert)) {
+    if ([...tagMatches, ...authorFilters, ...pseudMatches, ...seriesMatches, workMatch].some(f => f?.invert)) {
       return hideReasons
     }
 
@@ -122,6 +130,9 @@ export class HideWorks extends Unit {
 
     for (const authorFilter of pseudMatches)
       addHideReason(hideReasons, 'Author', `${authorFilter!.userId} (${authorFilter!.pseud})`)
+
+    for (const seriesFilter of seriesMatches)
+      addHideReason(hideReasons, 'Series', seriesFilter!.name)
 
     if (workMatch)
       addHideReason(hideReasons, 'Work', workMatch.name)
@@ -229,7 +240,11 @@ function getBlurb(blurbElement: Element): Blurb {
     }),
   ]
 
-  return { workId, language, fandoms, authors, tags }
+  const series: string[] = Array.from(blurbElement.querySelectorAll('.series > li')).map(
+    li => li.querySelector('a')!.href.split('/')[4]!,
+  )
+
+  return { workId, language, fandoms, authors, tags, series }
 }
 
 function tagFilterMatchesTag(filter: TagFilter, tag: Tag): boolean {

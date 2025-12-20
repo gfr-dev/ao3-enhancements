@@ -149,3 +149,9 @@ export interface WorkFilter {
   workId: string
   invert?: boolean
 }
+
+export interface SeriesFilter {
+  name: string
+  seriesId: string
+  invert?: boolean
+}

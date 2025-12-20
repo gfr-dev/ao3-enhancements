@@ -30,7 +30,7 @@ export function getTagFromElement(tagElement: Element): Tag {
   }
 }
 
-export function getWorkName(linkUrl: string): string | undefined {
+export function getTextFromAnchorWithUrl(linkUrl: string): string | undefined {
   const url = new URL(linkUrl)
   const a = document.querySelector(`a[href="${url.pathname}"]`)
 

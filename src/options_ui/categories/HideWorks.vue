@@ -24,6 +24,8 @@
     <OptionDivider />
     <OptionRowHideTags />
     <OptionDivider />
+    <OptionRowHideSeries />
+    <OptionDivider />
     <OptionRowHideWorks />
     <OptionDivider />
   </OptionCategory>
