@@ -6,10 +6,10 @@ export default function (): PartialDeep<browser._manifest.WebExtensionManifest> 
 
   return {
     manifest_version: 3,
-    name: 'AO3 Enhancements',
-    short_name: 'AO3 Enhancements',
-    description: 'Various tweaks and enhancements for ArchiveOfOurOwn.org',
-    author: 'Jasmin Bom',
+    name: 'AO3 Enhancements (fork)',
+    short_name: 'AO3 Enhancements (fork)',
+    description: 'Various tweaks and enhancements for ArchiveOfOurOwn.org, forked from https://github.com/jsmnbom/ao3-enhancements',
+    author: 'Jasmin Bom & `gfr-dev`',
     icons: {
       ...firefox && {
         48: './icons/icon.svg',
@@ -64,7 +64,7 @@ export default function (): PartialDeep<browser._manifest.WebExtensionManifest> 
       browser_specific_settings: {
         gecko: {
           // Needed for proper storage
-          id: 'ao3-enhancements@jsmnbom',
+          id: 'ao3-enhancements@gfr-dev',
           // CSS nesting is only supported in FF117+
           strict_min_version: '117.0',
         },
